@@ -825,6 +825,13 @@ class AppearancePreferenceTests(unittest.TestCase):
             for system in ("windows", "darwin"):
                 self.assertEqual(ui_theme.normalize_preference(value, system), value)
 
+    def test_taskbar_theme_reads_its_own_flag_and_defaults_to_dark(self):
+        for value, expected in ((True, True), (False, False), (None, False)):
+            with mock.patch.object(ui_theme, "_windows_personalize_flag",
+                                   return_value=value) as flag:
+                self.assertIs(ui_theme.windows_taskbar_light(), expected)
+            flag.assert_called_once_with("SystemUsesLightTheme")
+
     def test_labels_cover_every_choice(self):
         self.assertEqual(set(ui_theme.APPEARANCE_LABELS), set(ui_theme.APPEARANCE_CHOICES))
         self.assertEqual(set(ui_theme.APPEARANCE_STATUS), set(ui_theme.APPEARANCE_CHOICES))

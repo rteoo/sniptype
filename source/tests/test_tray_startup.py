@@ -182,7 +182,7 @@ class RunStartupTests(unittest.TestCase):
         if snippets is not None:
             app.snippets = snippets
         icon = mock.Mock()
-        with mock.patch.object(tx.pystray, "Icon", return_value=icon) as icon_cls, \
+        with mock.patch.object(tx, "TrayIcon", return_value=icon) as icon_cls, \
                 mock.patch.object(
                     tx.platform_support, "tk_runs_on_main_thread", return_value=main_thread
                 ), \
@@ -203,7 +203,8 @@ class RunStartupTests(unittest.TestCase):
         app.gui.run_mainloop.assert_not_called()
         icon.run.assert_called_once_with(setup=app.on_tray_ready)
         icon.run_detached.assert_not_called()
-        self.assertEqual(icon_cls.call_args.kwargs, {})
+        self.assertEqual(icon_cls.call_args.kwargs,
+                         {"on_setting_change": app._follow_taskbar_theme})
 
 
     def test_main_passes_show_manager_flag_into_startup(self):
@@ -230,7 +231,7 @@ class RunStartupTests(unittest.TestCase):
                 app = make_startup_app()
                 app.manage_snippets_gui = mock.Mock()
                 icon = mock.Mock()
-                with mock.patch.object(tx.pystray, "Icon", return_value=icon), \
+                with mock.patch.object(tx, "TrayIcon", return_value=icon), \
                         mock.patch.object(
                             tx.platform_support, "tk_runs_on_main_thread", return_value=main_thread
                         ), \
@@ -379,11 +380,12 @@ class StartupAndSingleInstanceCompatibilityTests(unittest.TestCase):
         icon.run_detached.assert_called_once_with(setup=app.on_tray_ready)
         icon.run.assert_not_called()
         app.gui.run_mainloop.assert_called_once_with()
-        self.assertEqual(icon_cls.call_args.kwargs, {"darwin_nsapplication": shared})
+        self.assertEqual(icon_cls.call_args.kwargs, {
+            "darwin_nsapplication": shared, "on_setting_change": app._follow_taskbar_theme})
 
     def test_windows_never_touches_the_activation_policy(self):
         app = make_startup_app()
-        with mock.patch.object(tx.pystray, "Icon", return_value=mock.Mock()), \
+        with mock.patch.object(tx, "TrayIcon", return_value=mock.Mock()), \
                 mock.patch.object(
                     tx.platform_support, "tk_runs_on_main_thread", return_value=False
                 ), \
@@ -396,7 +398,7 @@ class StartupAndSingleInstanceCompatibilityTests(unittest.TestCase):
         """Cosmetic failure: the tray must still come up."""
         app = make_startup_app()
         icon = mock.Mock()
-        with mock.patch.object(tx.pystray, "Icon", return_value=icon), \
+        with mock.patch.object(tx, "TrayIcon", return_value=icon), \
                 mock.patch.object(
                     tx.platform_support, "tk_runs_on_main_thread", return_value=True
                 ), \
@@ -423,7 +425,7 @@ class StartupAndSingleInstanceCompatibilityTests(unittest.TestCase):
         order = []
         app = make_startup_app()
         app.gui.adopt_main_thread.side_effect = lambda: order.append("root") or True
-        with mock.patch.object(tx.pystray, "Icon", return_value=mock.Mock()), \
+        with mock.patch.object(tx, "TrayIcon", return_value=mock.Mock()), \
                 mock.patch.object(
                     tx.platform_support, "tk_runs_on_main_thread", return_value=True
                 ), \
@@ -446,7 +448,7 @@ class StartupAndSingleInstanceCompatibilityTests(unittest.TestCase):
         app = make_startup_app()
         icon = mock.Mock()
         app.gui.ensure_started.side_effect = RuntimeError("no display")
-        with mock.patch.object(tx.pystray, "Icon", return_value=icon), \
+        with mock.patch.object(tx, "TrayIcon", return_value=icon), \
                 mock.patch.object(
                     tx.platform_support, "tk_runs_on_main_thread", return_value=False
                 ), \
@@ -459,7 +461,7 @@ class StartupAndSingleInstanceCompatibilityTests(unittest.TestCase):
         """There the Tk loop *is* the tray's loop: no root, nothing to run."""
         app = make_startup_app()
         app.gui.adopt_main_thread.side_effect = RuntimeError("no display")
-        with mock.patch.object(tx.pystray, "Icon") as icon_cls, \
+        with mock.patch.object(tx, "TrayIcon") as icon_cls, \
                 mock.patch.object(
                     tx.platform_support, "tk_runs_on_main_thread", return_value=True
                 ), \
@@ -507,6 +509,62 @@ class TrayStateTests(unittest.TestCase):
         self.assertEqual(3, len(hashes))
         for image in (paused, failed):
             self.assertEqual(shipped.size, image.size)
+
+    def test_a_light_taskbar_gets_the_light_tile_in_every_state(self):
+        for kwargs in ({}, {"enabled": False}):
+            with self.subTest(**kwargs):
+                dark = self._app(**kwargs).load_tray_icon()
+                app = self._app(**kwargs)
+                app._tray_light = True
+                light = app.load_tray_icon()
+                corner = (5, 24)  # inside the tile, clear of dot, caret and badge
+                self.assertLess(sum(dark.convert("RGB").getpixel(corner)), 100)
+                self.assertGreater(sum(light.convert("RGB").getpixel(corner)), 600)
+
+    def test_the_light_tile_keeps_the_amber_dot_without_a_dark_fringe(self):
+        app = self._app()
+        app._tray_light = True
+        colored = [pixel for pixel in app.load_tray_icon().get_flattened_data()
+                   if pixel[3] and max(pixel[:3]) - min(pixel[:3]) > 16]
+
+        self.assertTrue(any(pixel[0] >= 248 and pixel[2] <= 8 for pixel in colored))
+        # An amber edge left blended over ink would stay dark on the paper tile.
+        self.assertGreater(min(pixel[0] for pixel in colored), 200)
+
+    def test_a_taskbar_theme_switch_redraws_the_tray_once(self):
+        app = self._app()
+        app._tray_light = False
+        app._apply_tray_state = mock.Mock()
+        with mock.patch.object(tx.ui_theme, "windows_taskbar_light", return_value=True):
+            app._follow_taskbar_theme()
+            app._follow_taskbar_theme()  # another setting changed: nothing to draw
+
+        self.assertTrue(app._tray_light)
+        app._apply_tray_state.assert_called_once_with()
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows tray internals")
+    def test_the_tray_window_hears_setting_changes_and_notifications_carry_the_icon(self):
+        from pystray._util import win32
+
+        fields = dict(win32.NOTIFYICONDATAW._fields_)
+        self.assertIn("dwInfoFlags", fields)
+        self.assertIn("hBalloonIcon", fields)
+        changed = mock.Mock()
+        icon = tx.TrayIcon("test", self._app().load_tray_icon(), "Title",
+                           on_setting_change=changed)
+        try:
+            icon._message_handlers[tx.WM_SETTINGCHANGE](0, 0)
+            changed.assert_called_once_with()
+            with mock.patch.object(icon, "_message") as message, \
+                    mock.patch.object(icon, "_assert_icon_handle") as ensure:
+                icon._icon_handle = 1234
+                icon._notify("Saved")
+            ensure.assert_called_once_with()
+            message.assert_called_once_with(
+                win32.NIM_MODIFY, win32.NIF_INFO, szInfo="Saved", szInfoTitle="Title",
+                dwInfoFlags=0x4 | 0x20, hBalloonIcon=1234)  # NIIF_USER | NIIF_LARGE_ICON
+        finally:
+            icon._icon_handle = None
 
     def test_without_the_shipped_icon_the_tray_draws_the_family_mark(self):
         app = self._app()
@@ -599,7 +657,7 @@ class TrayStateTests(unittest.TestCase):
             return object()
 
         app = make_startup_app()
-        with mock.patch.object(tx.pystray, "Icon", return_value=mock.Mock()), \
+        with mock.patch.object(tx, "TrayIcon", return_value=mock.Mock()), \
                 mock.patch.object(tx.pystray, "Menu", return_value=object()), \
                 mock.patch.object(tx.pystray, "MenuItem", side_effect=menu_item), \
                 mock.patch.object(tx.platform_support, "tk_runs_on_main_thread", return_value=False), \
@@ -624,7 +682,7 @@ class TrayStateTests(unittest.TestCase):
     def test_tray_labels_are_sentence_case(self):
         labels = []
         app = make_startup_app()
-        with mock.patch.object(tx.pystray, "Icon", return_value=mock.Mock()), \
+        with mock.patch.object(tx, "TrayIcon", return_value=mock.Mock()), \
                 mock.patch.object(tx.pystray, "Menu", return_value=object()), \
                 mock.patch.object(tx.pystray, "MenuItem",
                                   side_effect=lambda *a, **k: labels.append(a[0]) or object()), \

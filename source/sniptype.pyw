@@ -391,6 +391,40 @@ def show_already_running_message():
         print(message)
 
 
+# Windows broadcasts this when a setting changes, the taskbar theme included.
+WM_SETTINGCHANGE = 0x001A
+
+
+class TrayIcon(pystray.Icon):
+    """The tray icon, whose Windows notifications carry the tray's own image.
+
+    pystray sends balloons without an icon flag, so Windows shows a generic
+    one; ``NIIF_USER | NIIF_LARGE_ICON`` with the tray's handle shows the
+    tray's SnipType icon (theme and state included) instead. On Windows
+    ``on_setting_change`` runs on the tray thread for every
+    ``WM_SETTINGCHANGE`` the tray window receives, which is how a taskbar
+    theme switch reaches the icon without a timer.
+    """
+
+    def __init__(self, *args, on_setting_change=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if IS_WINDOWS and on_setting_change is not None:
+            # ceiling: _message_handlers is pystray's private win32 table
+            # (verified on 0.19.5); upstream a hook if a release moves it.
+            self._message_handlers[WM_SETTINGCHANGE] = lambda _wparam, _lparam: on_setting_change()
+
+    def _notify(self, message, title=None):
+        if not IS_WINDOWS:
+            return super()._notify(message, title)
+        # ceiling: overrides pystray's private win32 backend (verified on
+        # 0.19.5); pin pystray or upstream a balloon-icon option if it moves.
+        self._assert_icon_handle()
+        self._message(0x1, 0x10,  # NIM_MODIFY, NIF_INFO
+                      szInfo=message, szInfoTitle=title or self.title or "",
+                      dwInfoFlags=0x4 | 0x20,  # NIIF_USER | NIIF_LARGE_ICON
+                      hBalloonIcon=self._icon_handle)
+
+
 class Sniptype:
     # Facts the health projection reads (health_support.build_health), recorded
     # where they happen; None means nothing to report. Declared on the class so
@@ -439,6 +473,7 @@ class Sniptype:
         # it, so expansion must not claim to be resumable while it is set.
         self.capture_error = None
         self.icon = None
+        self._tray_light = False
         self.listener = None
         self.logger = AppLogger()
         self.task_runner = BackgroundTaskRunner()
@@ -8291,7 +8326,15 @@ class Sniptype:
                 self.logger.warning(f"Falha ao carregar icone do tray: {e}")
         if base is None:
             base = self.create_icon_image()
-        return tray_support.state_icon(base, self._expansion_state())
+        return tray_support.state_icon(
+            base, self._expansion_state(), light=getattr(self, "_tray_light", False))
+
+    def _follow_taskbar_theme(self):
+        """Redraw the tray when the taskbar theme changed. Tray thread, Windows."""
+        light = ui_theme.windows_taskbar_light()
+        if light != self._tray_light:
+            self._tray_light = light
+            self._apply_tray_state()
 
     def _expansion_state(self):
         """``ok``, ``paused`` or ``down`` (health_support.expansion_state)."""
@@ -9149,11 +9192,13 @@ class Sniptype:
         )
 
         
-        self.icon = pystray.Icon(
+        self._tray_light = IS_WINDOWS and ui_theme.windows_taskbar_light()
+        self.icon = TrayIcon(
             "sniptype",
             self.load_tray_icon(),
             tray_support.tooltip(APP_DISPLAY_NAME, self._expansion_state()),
             menu,
+            on_setting_change=self._follow_taskbar_theme,
             **platform_support.tray_icon_options()
         )
 
