@@ -3341,6 +3341,8 @@ async function onAppEvent({ event: name, text }: AppEvent): Promise<void> {
     } catch (error) {
       console.error("refresh failed", error);
     }
+  } else if (name === "variables") {
+    await loadTokenLibrary();
   } else if (name === "library") {
     // The app pushes this after a reload or a restore: a Desfazer receipt described the library that was there.
     for (const kind of ["textos", "mapeamentos"] as Kind[]) state.collections[kind].receipt = null;

@@ -1296,6 +1296,33 @@ class ManagerEventPushTests(unittest.TestCase):
         self.app.toggle_enabled(None, None)
         self.assertIn("state", self.events())
 
+    def test_local_edits_refresh_chip_names_without_resetting_undo(self):
+        bridge = ManagerBridge(self.app, version="9.9.9", channel="beta")
+
+        def edit(method, **params):
+            self.process.send.reset_mock()
+            response = bridge.handle({"id": 1, "method": method, "params": params})
+            self.assertNotIn("error", response)
+            self.assertEqual(self.events().count("variables"), 1)
+            self.assertNotIn("library", self.events())
+            return response["result"]
+
+        def names():
+            self.process.send.reset_mock()
+            result = bridge.handle({"id": 2, "method": "variables.list"})["result"]
+            self.assertNotIn("variables", self.events())
+            return {item["name"] for item in result["snippets"]}
+
+        self.assertNotIn("footer", names())
+        edit("snippet.save", trigger="footer", text="Regards")
+        self.assertIn("footer", names())
+        edit("snippet.rename", trigger="footer", destination="closing")
+        self.assertNotIn("footer", names())
+        token = edit("snippet.delete", trigger="closing")["undoToken"]
+        self.assertNotIn("closing", names())
+        edit("snippet.undoDelete", token=token)
+        self.assertIn("closing", names())
+
     def test_health_facts_and_replaced_libraries_reach_the_window(self):
         self.app._request_health_refresh()
         self.assertEqual(["state"], self.events())

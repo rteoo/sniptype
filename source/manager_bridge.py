@@ -252,13 +252,19 @@ class ManagerBridge:
             params = {}
         if not isinstance(params, dict):
             return {"id": request_id, "error": {"code": "bad_params", "message": "params must be an object"}}
+        rows_before = getattr(self.app, "_manager_rows_revision", 0)
         try:
-            return {"id": request_id, "result": method(**params)}
+            result = method(**params)
         except BridgeError as error:
             return {"id": request_id, "error": {"code": error.code, "message": error.message}}
         except TypeError as error:
             # A malformed request from our own UI: say which, never crash the reader.
             return {"id": request_id, "error": {"code": "bad_params", "message": str(error)}}
+        # A single edit can invalidate rows several times. Refresh chips once
+        # after publication, without a library replacement that clears Undo.
+        if getattr(self.app, "_manager_rows_revision", 0) != rows_before:
+            self.app._push_manager_event("variables")
+        return {"id": request_id, "result": result}
 
     # -- app ---------------------------------------------------------------
 
