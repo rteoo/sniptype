@@ -1,6 +1,6 @@
 """
 SnipType - Windows system tray snippet expander.
-Version: 1.6.1
+Version: 1.7.0
 Channel: stable
 
 IMPORTANT: This program captures keyboard input only to expand text
