@@ -245,8 +245,12 @@ WebView's own system pickers, owned by the window.
   `THIRD_PARTY_NOTICES.md`), inlined as `bi-*` symbols on their own 16 px
   filled grid: only the icons in use, copied from that tag. Every icon there
   sits beside its words or carries its name as `aria-label` and tooltip.
-- **Menus and metadata.** A drop-down is a labeled button with the chevron
-  opening a popover menu (arrow keys, Escape returns focus). Favorito and
+- **Menus and metadata.** Inserir keeps its label and chevron. Editor and
+  group actions use an ellipsis. Both open a popover menu with arrow keys,
+  Home and End for navigation and Escape to return focus. Icon-only buttons
+  keep a 44 px target, translated accessible name and tooltip. Preview,
+  rename and copy use the bundled Lucide catalog's eye, pencil and copy
+  symbols in the inline sprite. Favorito and
   Grupo sit under the editor's title and apply at once, like the classic
   manager; the draft keeps its typed text and caret.
 - **Window preferences.** The manager applies the selected appearance and

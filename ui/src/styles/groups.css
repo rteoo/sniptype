@@ -13,7 +13,7 @@
   gap: .625rem .75rem;
 }
 .groups-toolbar .groups-search { flex: 2 1 17rem; min-width: 0; margin: 0; }
-.groups-toolbar .list-control { flex: 1 1 8rem; min-width: 0; }
+.groups-toolbar .list-control { flex: 1 1 10.5rem; min-width: 0; }
 .groups-toolbar .list-control select { width: 100%; }
 .groups-count { margin-block: .75rem .5rem; font-size: .8125rem; }
 
@@ -110,8 +110,6 @@
   grid-area: 1 / 2;
   justify-self: end;
 }
-.group-menu-button { padding-inline: .625rem; color: var(--color-text-muted); }
-.group-menu-button > .tp-i { width: .875rem; height: .875rem; }
 
 .group-members {
   grid-column: 1 / -1;
@@ -139,11 +137,12 @@
 }
 
 @container secondary-page (max-width: 26rem) {
+  .groups-toolbar .list-control { flex-basis: 8rem; }
+  .groups-toolbar .list-control select { padding-inline: .25rem; font-size: .8125rem; }
   .group-row { padding-inline: .5rem; column-gap: .25rem; }
   .group-toggle { gap: .375rem; padding-inline: .25rem; }
   .group-name { font-size: .9375rem; }
   .group-icon { width: 1.5rem; height: 1.5rem; }
-  .group-menu-button { padding-inline: .375rem; }
 }
 
 @media (forced-colors: active) {
