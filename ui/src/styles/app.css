@@ -16,7 +16,6 @@ button {
   cursor: pointer; background: transparent; border: 1px solid transparent;
   padding: 4px 12px; min-height: var(--native-control-height); border-radius: var(--native-control-radius);
 }
-button:hover { background: var(--native-selection); }
 button:disabled { opacity: .45; cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 2px; }
 h1, h2, h3, p { margin: 0; }
@@ -53,7 +52,7 @@ code, .mono { font-family: var(--app-font-trigger); }
 .expansion .state.down .dot { background: var(--color-danger-fg); }
 .expansion .last { font-size: var(--native-type-caption); color: var(--native-muted); overflow-wrap: anywhere; }
 .expansion button { display: flex; align-items: center; gap: 8px; justify-content: flex-start; }
-.infobar .actions { display: flex; gap: 8px; margin-top: 6px; }
+.infobar .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 
 /* Dados: each destination with Copiar, and the last copy or export under it. */
 .data-rows { display: grid; gap: 10px; margin: 8px 0; }
@@ -67,13 +66,14 @@ dialog.notices-dialog { width: min(760px, calc(100vw - 48px)); }
 .notices { max-height: 50vh; overflow-y: auto; margin: 8px 0; }
 .notices table { width: 100%; border-collapse: collapse; }
 .notices th, .notices td { text-align: left; padding: 4px 8px; vertical-align: top; }
-.notices td:first-child { white-space: nowrap; }
+.notices td { overflow-wrap: anywhere; }
+.notices td:first-child { width: 9rem; color: var(--native-muted); }
 .notices tr.error td { color: var(--color-danger-fg); }
 
 /* Ctrl+K switcher and the Ctrl+/ shortcut sheet. */
 dialog.switcher { width: min(640px, calc(100vw - 48px)); }
 .switcher-list { width: 100%; margin-top: 8px; }
-dl.shortcuts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 8px; }
+dl.shortcuts { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 10px 16px; margin: 0 0 8px; overflow-wrap: anywhere; }
 dl.shortcuts dt { font-family: var(--app-font-trigger, monospace); }
 dl.shortcuts dd { margin: 0; }
 
@@ -164,7 +164,6 @@ dl.shortcuts dd { margin: 0; }
 .hidden-note { display: flex; align-items: center; gap: 12px; padding: 6px 16px;
   font-size: var(--native-type-caption); color: var(--native-muted); border-bottom: 1px solid var(--native-line); }
 .primary { background: var(--color-action-primary-bg); color: var(--color-action-primary-text); border-color: var(--color-link); }
-.primary:hover { background: var(--color-action-primary-hover); }
 .danger { color: var(--color-danger-fg); }
 .editor { display: flex; flex-direction: column; gap: 16px; padding: 24px 32px; flex: 1; min-height: 0; max-width: 880px; width: 100%;
   overflow-y: auto; }
@@ -185,9 +184,10 @@ dl.shortcuts dd { margin: 0; }
 .rt-underline.rt-strike { text-decoration: underline line-through; }
 .rt-code { font-family: var(--app-font-trigger); font-size: .95em; }
 /* A %%token%% drawn as what it does (tokens.ts): its kind's icon and a label. */
-.chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; margin: 0 1px; border: 1px solid var(--native-line);
+.chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 1px 7px; margin: 0 1px; border: 1px solid var(--native-line);
   border-radius: 999px; background: var(--native-selection); font-size: .9em; line-height: 1.45; white-space: nowrap;
   vertical-align: baseline; cursor: default; user-select: all; }
+.chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .chip .tp-i { width: 13px; height: 13px; flex-shrink: 0; color: var(--native-muted); }
 /* What the person fills in at expansion stands out; structure (conditions) reads as an outline. */
 .chip-field .tp-i { color: var(--color-link); }
@@ -198,13 +198,18 @@ dl.shortcuts dd { margin: 0; }
 .format-bar .el-button { min-height: 28px; min-width: 32px; padding: 2px 8px; }
 .format-bar .el-button, .editor-tools .el-button { gap: 6px; }
 .format-bar .tp-i, .editor-tools .tp-i, .menu .tp-i { width: 16px; height: 16px; }
-.menu button { gap: 8px; white-space: nowrap; }
+.menu[role=menu] { min-width: min(13rem, 100vw - 16px); max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px); overflow: auto; overscroll-behavior: contain; }
+.menu button { gap: 10px; text-align: start; overflow-wrap: anywhere; }
+.menu kbd { margin-inline-start: auto; padding-inline-start: 1rem; font: 500 .75rem/1.4 var(--native-font); color: var(--native-muted); }
+.menu button.danger { border-top: 1px solid var(--native-line); }
+.menu button:focus-visible, .field-list button:focus-visible { outline-offset: -2px; }
 .item .badges .el-badge .tp-i { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; color: inherit; }
 .editor-tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .editor-tools .menu-anchor .el-button { min-height: 28px; padding: 2px 8px; }
 /* The %% list follows the caret; options read like the field list: name over a muted line. */
 .completion { max-width: min(480px, calc(100vw - 8px)); }
-.completion-option { display: grid; gap: 0; padding: 4px 10px; border-radius: 4px; cursor: default; }
+.completion-option { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 6px 10px; border-radius: var(--radius-md); cursor: default; }
 .completion-option .chip { justify-self: start; }
 .completion-option .muted { font-size: var(--native-type-caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .completion-option[aria-selected=true] { background: var(--native-selection); }
@@ -227,7 +232,8 @@ dl.shortcuts dd { margin: 0; }
   display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 4px 4px 4px;
   font-size: var(--native-type-caption); color: var(--native-muted);
 }
-.receipt button { min-height: 28px; padding: 2px 10px; color: var(--color-link); }
+.receipt span { min-width: 0; overflow-wrap: anywhere; }
+.receipt button { min-height: 44px; padding: 2px 10px; color: var(--color-link); }
 
 /* Dialog: ContentDialog. */
 dialog {

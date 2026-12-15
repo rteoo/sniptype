@@ -426,45 +426,61 @@ function formDialog(options: {
   });
 }
 
-/**
- * A drop-down menu behind a labeled button with a chevron (DESIGN.md: never
- * icon-only). `entries` is read each time it opens, so it reflects the view.
- */
+function iconAction(symbol: string, label: string, attrs: Record<string, unknown>): HTMLButtonElement {
+  return h("button", {
+    type: "button", title: label, "aria-label": label, ...attrs,
+    class: `el-button icon-action ${attrs.class ?? ""}`.trim(),
+  }, icon(symbol));
+}
+
+/** Overflow uses an ellipsis. Insert keeps its name and chevron. */
 function menuButton(label: string,
   entries: () => { label: string; icon?: string; disabled?: boolean; danger?: boolean; shortcut?: string; run: () => void }[],
   attrs: Record<string, unknown> = {}, leading?: string): HTMLElement {
   const menu = h("div", { class: "menu", popover: "auto", role: "menu", "aria-label": label });
-  const button = h("button", {
-    type: "button", class: "el-button", "aria-haspopup": "menu", "aria-expanded": "false", ...attrs,
-    onclick: () => {
+  const trigger = {
+    type: "button", "aria-haspopup": "menu", "aria-expanded": "false", ...attrs,
+    onclick: (event: MouseEvent) => {
+      const button = event.currentTarget as HTMLButtonElement;
       menu.replaceChildren(...entries().map((entry) => h("button", {
         type: "button", role: "menuitem", disabled: entry.disabled, class: entry.danger ? "danger" : undefined,
-        title: entry.shortcut,
         onclick: () => {
           menu.hidePopover();
           // What the entry opens returns focus here when it closes.
           button.focus();
           entry.run();
         },
-      }, entry.icon ? icon(entry.icon) : null, entry.label)));
+      }, entry.icon ? icon(entry.icon) : null, entry.label,
+        entry.shortcut ? h("kbd", {}, entry.shortcut) : null)));
       const box = button.getBoundingClientRect();
-      menu.style.top = `${box.bottom + 4}px`;
-      menu.style.left = `${box.left}px`;
+      // Measure at the viewport edge so a right-aligned trigger doesn't
+      // squeeze the menu before we decide which side has room.
+      menu.style.left = "8px";
+      menu.style.top = "8px";
+      menu.style.maxHeight = "";
       menu.showPopover();
       const { clientWidth, clientHeight } = document.documentElement;
       menu.style.left = `${Math.max(8, Math.min(box.left, clientWidth - menu.offsetWidth - 8))}px`;
-      if (box.bottom + menu.offsetHeight + 12 > clientHeight) {
-        menu.style.top = `${Math.max(8, box.top - menu.offsetHeight - 4)}px`;
-      }
+      const below = clientHeight - box.bottom - 12;
+      const above = box.top - 12;
+      const upwards = menu.offsetHeight > below && above > below;
+      menu.style.maxHeight = `${Math.max(above, below)}px`;
+      menu.style.top = `${upwards ? box.top - menu.offsetHeight - 4 : box.bottom + 4}px`;
       menu.querySelector<HTMLElement>("button:not([disabled])")?.focus();
     },
-  }, leading ? icon(leading) : null, label, icon("chevron-down"));
+  };
+  const button = leading
+    ? h("button", { class: "el-button", ...trigger }, icon(leading), label, icon("chevron-down"))
+    : iconAction("more", String(attrs["aria-label"] ?? label), trigger);
   menu.addEventListener("toggle", (event) =>
     button.setAttribute("aria-expanded", String((event as Event & { newState: string }).newState === "open")));
   menu.addEventListener("keydown", (event) => {
     const items = [...menu.querySelectorAll<HTMLElement>("button:not([disabled])")];
     const at = items.indexOf(document.activeElement as HTMLElement);
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      items[event.key === "Home" ? 0 : items.length - 1]?.focus();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       items[(at + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
     } else if (event.key === "Escape" || event.key === "Tab") {
@@ -1283,8 +1299,7 @@ function groupsPage(): HTMLElement {
   return h("div", { class: "secondary-page groups-page" },
     h("header", { class: "secondary-header" },
       h("h1", { id: "groups-title", tabindex: -1 }, t("Grupos")),
-      h("button", { id: "groups-add", type: "button", class: "primary",
-        onclick: () => void groupDialog(null) }, icon("plus"), t("Novo grupo…")),
+      iconAction("plus", t("Novo grupo…"), { id: "groups-add", class: "primary", onclick: () => void groupDialog(null) }),
     ),
     refs.receipt,
     h("p", { id: "groups-readonly", class: "muted", role: "status" }, readOnlyMessage()),
@@ -1518,8 +1533,9 @@ function transferRow(transfer: Transfer): HTMLElement {
   return h("div", { class: "data-row" },
     h("span", {}, label),
     transfer.dir ? h("code", {}, transfer.dir) : h("span", { class: "muted" }, off),
-    transfer.dir ? h("button", { type: "button", class: "el-button", onclick: () => void copyText(transfer.dir!, "data") },
-      t("Copiar")) : h("span", {}),
+    transfer.dir ? iconAction("action-copy", `${t("Copiar")} · ${label}`, {
+      onclick: () => void copyText(transfer.dir!, "data"),
+    }) : h("span", {}),
     transfer.status ? h("div", { class: `transfer${transfer.failed ? " failed" : ""}`, role: transfer.failed ? "alert" : undefined },
       h("span", {}, transfer.status),
       ...(transfer.failed ? [
@@ -1628,8 +1644,9 @@ function collectionPage(kind: Kind): HTMLElement {
     h("section", { class: textos ? "collection text-collection" : "collection", "aria-labelledby": "collection-title" },
       h("header", { class: "heading" },
         h("h1", { id: "collection-title" }, title),
-        h("button", { type: "button", class: "el-button library-new", title: "Ctrl+N", onclick: () => void newItem(kind) },
-          icon("plus"), textos ? t("Novo") : t("Novo item")),
+        iconAction("plus", textos ? t("Novo texto") : t("Novo item"), {
+          class: "library-new", title: `${textos ? t("Novo") : t("Novo item")} (Ctrl+N)`, onclick: () => void newItem(kind),
+        }),
       ),
       typeBar.host,
       h("div", { class: "search" }, icon("search"), refs.search),
@@ -2263,13 +2280,12 @@ function renderDetail(): void {
   ]) : null;
   host.replaceChildren(
     h("div", { class: "editor library-editor" },
-      h("button", { type: "button", class: "el-button library-back", onclick: () => showCollectionList(kind) },
-        icon("back"), t("Voltar à lista")),
       h("header", { class: "editor-header" },
+        iconAction("back", t("Voltar à lista"), { class: "library-back", onclick: () => showCollectionList(kind) }),
         h("div", { class: "editor-heading" },
           h("h2", { id: "library-editor-title", tabindex: -1 }, heading), refs.saveState),
         h("div", { class: "editor-actions" },
-          h("button", { type: "button", class: "el-button editor-preview", onclick: () => void showPreview(kind) }, t("Prévia")),
+          iconAction("action-eye", t("Prévia"), { class: "editor-preview", onclick: () => void showPreview(kind) }),
           actions, refs.saveButton),
       ),
       refs.hiddenNote = h("div", { class: "hidden-note", role: "status", hidden: true }),
@@ -2320,10 +2336,10 @@ function renderMeta(): void {
     ...state.groups.map((option) => h("option", { value: option.id, selected: option.id === draft.groupId },
       option.label))),
   ) : null;
-  host.replaceChildren(...(group ? [group] : []), h("button", {
-    type: "button", class: "el-button", "data-meta": "favorite", "aria-pressed": String(draft.favorite), disabled: locked, title,
+  host.replaceChildren(...(group ? [group] : []), iconAction("favorite", t("Favorito"), {
+    "data-meta": "favorite", "aria-pressed": String(draft.favorite), disabled: locked, title: title ?? t("Favorito"),
     onclick: () => void setFavorite(kind, !draft.favorite),
-  }, icon("favorite"), t("Favorito")), h("button", {
+  }), h("button", {
     type: "button", class: "el-button", "data-meta": "form", onclick: () => void editForm(kind),
   }, t("Formulário…")));
   if (focused) host.querySelector<HTMLElement>(`[data-meta="${focused}"]`)?.focus({ preventScroll: true });
@@ -2692,11 +2708,9 @@ function renderDynamics(): void {
         h("div", { class: "dynamic-identity" },
           h("code", { class: "trigger" }, item.key === item.trigger ? item.trigger : `${item.key} → ${item.trigger}`),
           h("p", { class: "muted" }, item.description)),
-        h("button", {
-          type: "button", class: "el-button", "aria-label": t("Renomear {trigger}", { trigger: item.trigger }),
+        iconAction("action-pencil", t("Renomear {trigger}", { trigger: item.trigger }), {
           onclick: () => void renameDynamic(item.key, item.trigger),
-        },
-          t("Renomear")),
+        }),
       ))));
   });
   dynamicsRefs.count!.textContent = t("{shown} de {total}", { shown, total });
@@ -3015,8 +3029,9 @@ function settingsPage(): HTMLElement {
         h("div", { class: "data-rows" },
           h("div", { class: "data-row" },
             h("span", {}, t("Pasta de dados")), h("code", {}, info.dataDir),
-            h("button", { type: "button", class: "el-button", onclick: () => void copyText(info.dataDir, "data") },
-              t("Copiar"))),
+            iconAction("action-copy", `${t("Copiar")} · ${t("Pasta de dados")}`, {
+              onclick: () => void copyText(info.dataDir, "data"),
+            })),
           ...info.transfers.map(transferRow)),
         h("p", { class: "muted" }, t("A cópia espelho e o pacote de sincronização são definidos em settings.json.")),
         h("button", { type: "button", class: "el-button", onclick: () => void request("app.openDataFolder") },

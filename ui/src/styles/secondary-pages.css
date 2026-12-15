@@ -19,8 +19,8 @@
   padding-block-end: 1.125rem;
   border-block-end: 1px solid var(--color-border-subtle);
 }
-.secondary-header h1 { font: 600 1.875rem / 1.15 var(--font-display); overflow-wrap: anywhere; }
-.secondary-header p { max-width: 63ch; margin-block-start: .5rem; font-size: .9375rem; }
+.secondary-header h1 { font: 600 1.625rem / 1.2 var(--font-display); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.secondary-header p { max-width: 63ch; margin-block-start: .5rem; font-size: .9375rem; text-wrap: pretty; }
 .secondary-page .receipt:empty { min-height: 0; padding: 0; }
 .secondary-page .receipt:not(:empty) { flex-wrap: wrap; margin-block: .5rem; }
 .secondary-page :is(button, input.field, select.field) { min-height: 44px; }
@@ -32,8 +32,11 @@
   background: var(--color-bg-surface);
 }
 
-.dynamics-page .secondary-header h1 { font: var(--type-page-title); }
-.dynamics-page .secondary-header p { font-size: inherit; }
+.secondary-page .search .field { border-radius: var(--radius-lg); }
+.secondary-page :is(.dynamic-row, .group-row, .backup-table tr):focus-within { background: var(--selected-surface); }
+.secondary-page :is(.group-row, .dynamic-row):first-child { border-start-start-radius: inherit; border-start-end-radius: inherit; }
+.secondary-page :is(.group-row, .dynamic-row):last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
+.dynamics-page .secondary-header { display: block; }
 .dynamic-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 .dynamic-toolbar .search { flex: 1 1 19rem; min-width: 0; margin: 0; }
 .dynamic-sections { display: grid; gap: 1.25rem; margin-block-start: 1rem; }
@@ -77,7 +80,8 @@
 .backup-table tbody tr + tr { border-block-start: 1px solid var(--color-border-subtle); }
 .backup-table th { text-align: left; font-size: .875rem; }
 .backup-table :is(.num, .action) { text-align: end; }
-.backup-table .action { width: 1%; }
+.backup-table .action { width: 1%; white-space: nowrap; }
+.backup-table .action button { width: max-content; max-width: none; }
 .backup-facts { display: none; font-size: .8125rem; font-weight: 400; }
 .backup-facts dt { color: var(--color-text-muted); }
 .backup-facts dd { margin: 0; }
@@ -93,7 +97,7 @@
 }
 .settings-entry:first-child { padding-block-start: .25rem; }
 .settings-copy { display: grid; gap: .35rem; }
-.settings-copy h2 { font: 600 1.125rem / 1.35 var(--font-display); }
+.settings-copy h2 { font: var(--type-section-title); }
 .settings-copy p { max-width: 52ch; font-size: .875rem; }
 .settings-fields { display: grid; justify-items: start; align-content: start; gap: .625rem; min-width: 0; }
 .settings-fields > select { width: min(100%, 18rem); }
@@ -102,15 +106,28 @@
   max-width: 100%;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-xl);
-  background: var(--color-bg-raised);
+  background: var(--color-bg-disabled);
 }
 .settings-fields .el-segment label { flex: 1 1 auto; min-width: max-content; max-width: 100%; }
 .settings-fields .el-segment span {
+  display: grid;
+  place-items: center;
   min-height: 44px;
   padding-inline: .6rem;
   border-radius: var(--radius-lg);
   white-space: normal;
   overflow-wrap: anywhere;
+}
+[data-platform=windows] .settings-fields .el-segment input:checked + span {
+  background: var(--color-bg-surface);
+  border-color: var(--color-border-subtle);
+  color: var(--color-link);
+  font-weight: 600;
+  box-shadow: inset 0 -2px var(--color-link);
+}
+.settings-fields .el-segment input:focus-visible + span {
+  outline: var(--focus-width) solid var(--color-focus-ring);
+  outline-offset: 1px;
 }
 .settings-fields .settings-status { font-size: .875rem; color: var(--color-success-fg); }
 .settings-fields .settings-status.error { color: var(--color-danger-fg); }
@@ -141,10 +158,11 @@
   .backup-facts { display: flex; flex-wrap: wrap; gap: .375rem .625rem; margin: .375rem 0 0; }
 }
 @container secondary-page (max-width: 27rem) {
-  .dynamic-row { grid-template-columns: auto minmax(0, 1fr); }
-  .dynamic-row > button { grid-column: 2; justify-self: start; }
-  .settings-fields :is(.data-row, .hotkey-row) { grid-template-columns: minmax(0, 1fr); justify-items: start; }
-  .settings-fields .data-row .transfer { grid-column: 1; }
+  .dynamic-row { gap: .5rem; padding: .5rem; }
+  .settings-fields .hotkey-row { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .settings-fields .data-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .settings-fields .data-row > :is(.icon-action, span:empty) { grid-area: 1 / 2 / 3; }
+  .settings-fields .data-row .transfer { grid-column: 1 / -1; }
 }
 
 /* Shared native-dialog elements retain their browser focus and Escape behavior. */
@@ -160,7 +178,7 @@ dialog > :is(form, div) { min-width: 0; }
 dialog > form { max-height: none; overflow: visible; }
 dialog h2 { margin-block-end: .5rem; font: 600 1.25rem / 1.3 var(--font-display); }
 dialog :is(h2, p, code, .hint, .error, .field-list button) { overflow-wrap: anywhere; }
-dialog > :is(menu, form > menu) {
+dialog > menu, dialog > form > menu {
   flex-wrap: wrap;
   gap: .5rem;
   margin-block-start: 1.125rem;
@@ -170,13 +188,16 @@ dialog > :is(menu, form > menu) {
 dialog :is(menu button, .dialog-field .field, .field-list button, .field-actions .el-button) { min-height: 44px; }
 dialog menu button { max-width: 100%; overflow-wrap: anywhere; }
 dialog menu button:not(.primary, .danger-fill) { background: var(--color-action-secondary-bg); }
-dialog menu button:not(.primary, .danger-fill):hover { background: var(--color-action-secondary-hover); }
+@media (hover: hover) and (pointer: fine) {
+  dialog menu button:not(.primary, .danger-fill):enabled:hover { background: var(--color-action-secondary-hover); }
+  .settings-fields .el-segment input:enabled:not(:checked) + span:hover { background: var(--color-bg-surface); }
+}
 dialog .dialog-field > span:first-child { font-weight: 600; }
 dialog .dialog-field > .field { width: 100%; min-width: 0; }
 dialog .dialog-field .el-choice { min-height: 44px; }
 
 @media (max-width: 440px) {
-  dialog > :is(menu, form > menu) { justify-content: stretch; }
+  dialog > menu, dialog > form > menu { justify-content: stretch; }
   dialog menu button { flex: 1 1 6rem; }
 }
 @media (forced-colors: active) {

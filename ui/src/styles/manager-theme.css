@@ -31,7 +31,14 @@
   --native-control-height: 44px;
   --windows-row-height: 48px;
 }
-body { font-variant-numeric: tabular-nums; }
+body {
+  --selected-surface: color-mix(in srgb, var(--color-link) 9%, var(--color-bg-surface));
+  font-variant-numeric: tabular-nums;
+}
+:is(.items, .editor, .secondary-page, .navigation, dialog, .menu) {
+  scroll-padding-block: .5rem;
+  scrollbar-width: thin;
+}
 .app { grid-template-columns: var(--app-sidebar-w) minmax(0, 1fr); height: 100dvh; }
 .navigation {
   gap: 0; padding: 16px 12px 12px; overflow-y: auto; overscroll-behavior: contain;
@@ -55,9 +62,8 @@ body { font-variant-numeric: tabular-nums; }
 .nav-pages .tp-i, .nav-footer > button .tp-i { width: 18px; height: 18px; }
 .nav-footer { margin-top: auto; padding-top: 24px; }
 .navigation .version { padding: 8px 13px 0; font-size: .72rem; color: var(--app-nav-muted); }
-.navigation button:hover { background: var(--app-nav-hover); }
 .navigation button[aria-current=page] {
-  background: var(--app-nav-active-bg); color: var(--app-nav-active-text); font-weight: 600;
+  background: var(--selected-surface); color: var(--app-nav-active-text); font-weight: 600;
 }
 .navigation button[aria-current=page]::before { left: 0; height: 14px; width: 2px; }
 .navigation .expansion {
@@ -71,7 +77,6 @@ body { font-variant-numeric: tabular-nums; }
 .navigation .expansion .el-button {
   min-width: 44px; padding: 0; justify-content: center; background: transparent; border: 0;
 }
-.navigation .expansion .el-button:hover { background: var(--app-nav-hover); }
 .expansion .last-used {
   grid-column: 1 / -1; border-top: 1px solid var(--app-nav-divider); border-radius: 0;
   margin-inline-end: 8px; padding: 4px 0; gap: 6px; font-size: .75rem; color: var(--app-nav-muted);
@@ -83,30 +88,43 @@ body { font-variant-numeric: tabular-nums; }
 .page { border: 0; border-radius: 0; }
 h1 { font: var(--type-page-title); }
 h2 { font: var(--type-section-title); }
-button:hover, .el-button:hover { background: var(--color-bg-hover); }
+[data-platform=windows] :is(button, .field) { border-radius: var(--radius-md); }
 .el-button { background: var(--color-action-secondary-bg); }
-.el-button:hover { background: var(--color-action-secondary-hover); }
-.el-button:active { background: var(--color-action-secondary-active); transform: none; }
+.el-button:active { transform: none; }
 .primary, .el-button.primary, dialog menu button.primary {
   background: var(--color-action-primary-bg);
   border-color: var(--color-action-primary-border);
   color: var(--color-action-primary-text);
 }
-.primary:hover, .el-button.primary:hover, dialog menu button.primary:hover {
-  background: var(--color-action-primary-hover);
+@media (hover: hover) and (pointer: fine) {
+  button:enabled:hover:where(:not([aria-current], [aria-selected=true], .current-section)),
+  .completion-option:hover:where(:not([aria-selected=true])) { background: var(--color-bg-hover); }
+  .el-button:enabled:hover { background: var(--color-action-secondary-hover); }
+  .navigation button:enabled:hover:not([aria-current]) { background: var(--app-nav-hover); }
+  button.primary:enabled:hover, .el-button.primary:enabled:hover { background: var(--color-action-primary-hover); }
+  .menu button.danger:enabled:hover { background: var(--color-danger-bg); }
 }
-.primary:active, .el-button.primary:active, dialog menu button.primary:active {
+/* Keep repeated keyboard commands and list navigation instantaneous. */
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.el-button, dialog menu button):enabled:not(:focus-visible) {
+    transition: transform 120ms cubic-bezier(.23, 1, .32, 1);
+  }
+  :is(.el-button, dialog menu button):enabled:active:not(:focus-visible) { transform: scale(.97); }
+}
+button.primary:enabled:active, .el-button.primary:enabled:active {
   background: var(--color-action-primary-active);
 }
-.item:hover, .completion-option:hover, .field-list button:hover {
-  background: var(--color-bg-hover);
+button.primary:disabled, .el-button.primary:disabled {
+  opacity: 1; color: var(--color-text-disabled); background: var(--color-bg-disabled);
+  border-color: var(--color-border-subtle);
 }
-.item[aria-selected=true], .completion-option[aria-selected=true],
-.field-list button[aria-selected=true] {
-  background: var(--color-bg-selected);
+:is(.item, .completion-option, .field-list button)[aria-selected=true] {
+  background: var(--selected-surface);
 }
 .item[aria-selected=true] .trigger { color: var(--color-selection-text); }
 .field { border-color: var(--color-border-control); }
+.field:not(.hotkey) { caret-color: var(--color-link); }
+.field:focus:not([aria-invalid=true]) { border-color: var(--color-focus-ring); box-shadow: none; }
 :focus-visible { outline: var(--focus-width) solid var(--color-focus-ring); outline-offset: var(--focus-offset); }
 .field:focus-visible { outline: var(--focus-width) solid var(--color-focus-ring); outline-offset: var(--focus-offset); }
 .chip { background: var(--color-bg-raised); border-radius: var(--radius-sm); }
@@ -116,7 +134,23 @@ button:hover, .el-button:hover { background: var(--color-bg-hover); }
 }
 dialog { border-radius: var(--radius-xl); box-shadow: var(--shadow-overlay); }
 dialog::backdrop { background: var(--color-backdrop); }
-.menu { box-shadow: var(--shadow-overlay); }
+.menu { box-shadow: var(--shadow-overlay); border-radius: var(--radius-lg); background: var(--color-bg-raised); }
+[data-platform=windows] button.icon-action {
+  width: 44px; height: 44px; flex: none; padding: 0; gap: 0;
+  justify-content: center; vertical-align: middle;
+}
+[data-platform=windows] button.icon-action > .tp-i { width: 18px; height: 18px; }
+.icon-action:not(.primary, .library-new) {
+  border-color: transparent; background: transparent; color: var(--color-text-secondary);
+}
+.menu-anchor > button[aria-expanded=true] { color: var(--color-link); background: var(--selected-surface); }
+.menu-anchor > button[aria-expanded=true]:not(.icon-action) .tp-i:last-child { transform: rotate(180deg); }
+.menu-anchor { display: inline-flex; vertical-align: middle; }
+@media (hover: hover) and (pointer: fine) {
+  .icon-action:enabled:not(.primary, .library-new, [aria-expanded=true], [aria-pressed=true]):hover {
+    color: var(--color-text-primary); background: var(--color-bg-hover);
+  }
+}
 /* Apply banding to every manager table, including notifications and backups. */
 table { width: 100%; border-collapse: collapse; }
 thead, table.backups th, .notices th { background: var(--table-header); }
@@ -146,7 +180,7 @@ table.backups th { color: var(--color-text-primary); }
     font-size: .75rem; color: var(--app-nav-muted); border-radius: var(--radius-lg);
   }
   .mobile-tabs button[aria-current=page], .mobile-tabs .current-section {
-    background: var(--app-nav-active-bg); color: var(--app-nav-active-text); font-weight: 600;
+    background: var(--selected-surface); color: var(--app-nav-active-text); font-weight: 600;
   }
   .mobile-tabs .tp-i { width: 18px; height: 18px; }
   dialog.shell-drawer {
