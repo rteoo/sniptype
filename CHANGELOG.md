@@ -19,7 +19,7 @@ their original numbers.
 | 3.2.0, 3.2.1 | 0.9.0, 0.9.1 | 5.2.0-beta.1 | 1.0.0-beta.1 |
 | 3.3.0-beta, 3.3.0 | 0.10.0-beta.1, 0.10.0 | 5.2.0 | 1.0.0 |
 
-## [1.7.0] — Unreleased
+## [1.7.0] — 2026-12-15
 
 - Refresh snippet references in the editor and previews after saving,
   renaming, deleting or restoring a snippet. Undo stays available.
@@ -27,6 +27,7 @@ their original numbers.
   Menus show keyboard shortcuts and support Home and End.
 - Improve keyboard focus, selection contrast and narrow-window layouts in
   the editor, groups, dynamic snippets, backups and settings.
+- Update the Windows manager's cookie dependency to 0.18.3.
 
 ## [1.6.1] — 2026-11-26
 
