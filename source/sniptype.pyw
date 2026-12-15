@@ -3004,11 +3004,12 @@ class Sniptype:
             return True
 
     def _push_manager_event(self, name, **data):
-        """Tell a running Tauri window that ``name`` changed: ``state``, ``library`` or ``receipt``. Any thread.
+        """Tell a running Tauri window that ``name`` changed. Any thread.
 
         ``state`` covers expansion, health and the last expansion; ``library``
         means the library on disk was replaced or read again; the window asks
-        for what it needs. ``receipt`` carries its ``text`` for the status
+        for what it needs. ``variables`` refreshes token kinds after local edits.
+        ``receipt`` carries its ``text`` for the status
         line. Without a window this does nothing.
         """
         process = getattr(self, "_manager_process", None)
