@@ -85,11 +85,12 @@ python packaging\build_msix.py     # write dist\msix\Sniptype-<version>.0-x64.ms
 `packaging\build_msix.py` needs `makeappx.exe` from the Windows SDK (or `SNIPTYPE_MAKEAPPX`). The upload is unsigned; the Store signs it on ingestion. The package identity (`Strateo.SnipType`, publisher `CN=95CECFD0-…`, display name `SnipType`) is the Partner Center reservation and is hardcoded; Partner Center rejects a package whose `DisplayName` differs. The package version is the docstring `Version:` plus a Store-reserved `.0`, and Store versions must strictly increase, so a beta and its stable release cannot share a version. The manifest declares `runFullTrust` (restricted; Partner Center asks for a justification) and an opt-in startup task: under package identity (`platform_support.is_msix_packaged()`) the tray's "Iniciar com o sistema…" opens Settings > Startup apps instead of writing a Startup `.lnk`, because packaged AppData writes are virtualized and the install path moves on every update. User data stays in `~/.sniptype`, which is outside the virtualized AppData and survives uninstall. The packer refuses a `dist` holding a top-level `snippets.json`, which would ship a user library to every install.
 
 Release channels are explicit. The published Windows stable channel is the latest
-plain `vMAJOR.MINOR.PATCH` tag (`v1.4.0`); current source is `1.5.0` on the
-`beta` channel for the Windows `v1.5.0-beta.2` prerelease. The Microsoft Store listing is updated separately. The macOS ARM64
-package is the `v0.14.4-beta.1` preview,
-built from `main` after v0.14.3; its bundle still reports its pre-renumbering
-version, 5.0.3 stable. Releases before 1.0.0 were renumbered into `0.x` on
+plain `vMAJOR.MINOR.PATCH` tag (`v1.7.1`, the GitHub latest release), and current
+source is `1.7.1` on the `stable` channel. No beta is open; the last Windows
+prerelease was `v1.5.0-beta.2`. The Microsoft Store listing is updated separately.
+The last macOS ARM64 preview is the `v0.14.4-beta.1` prerelease, built from `main`
+after v0.14.3; its bundle reports its pre-renumbering version, 5.0.3 stable, and
+its GitHub prerelease now carries only `SHA256SUMS.txt`, no `.app`. Releases before 1.0.0 were renumbered into `0.x` on
 2026-09-26; `CHANGELOG.md` maps each old number to its new one, and commit
 messages keep the old numbers.
 The app docstring owns `Version:` and
