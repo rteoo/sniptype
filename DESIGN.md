@@ -423,7 +423,11 @@ Adopted now as a project extension:
   pausada"). The first menu line is "Expansão ativa" with the native check
   as its only mark, or a disabled "Captura falhou"; menu labels are sentence
   case ("Gerenciar snippets"). The tray redraws when the state changes, not
-  on a timer.
+  on a timer. On a light Windows taskbar the tile swaps ink and paper, so it
+  blends in the way the ink tile does on a dark one and only the caret and
+  the amber dot stand out; this light tile is a tray-only deviation from the
+  ink-tile rule, shared with SnipVoice. A taskbar theme switch redraws it at
+  once. Tray notifications carry the tray's own icon, state badge included.
 - **Navigation counts and freshness.** The navigation counts the library
   ("Textos (5)") and a search or filter never changes it; the list header
   says how many the list shows ("Snippets: 1 de 5"). The Dados card says what
